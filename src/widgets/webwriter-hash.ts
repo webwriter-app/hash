@@ -54,23 +54,13 @@ const wireOf = (from: string, to: string) => {
 };
 
 /**
- * Node-and-edge editor for hashing workflows: connect key, salt and hash-function nodes to a hash value node.
- * The graph (nodes, their positions and settings, and the connections) is stored in the widget's JSON data block
- * and drawn on a Scene.
+ * Hashing lab: learners type text into key nodes and see its hex digest live in hash value nodes, optionally salted, with a chosen algorithm.
+ * Use it to introduce hashing, compare algorithms, show what a salt changes, and for password-guessing activities.
+ * The graph of nodes and wires is in the data block, `<script type="application/json" slot="data">`; without nodes the widget shows Key → Salt → SHA-256 → Hash Value.
+ * Readers can always type keys, pick hash functions, draw new salts, move nodes and rewire, and none of this can be turned off; `allowadding` and `allowdeleting` also let them add and remove nodes.
+ * Nothing is scored: a hash value node shows the digest of its input and cannot hold a target hash.
  *
- * Keyboard: nodes and sockets are tab stops (Enter on an output socket starts a wire, Enter on an input socket ends it),
- * arrow keys move the selected nodes, Delete removes the selection, a node title can be renamed with Enter or F2 in edit mode.
- * Pointer and touch: drag to move, drag from a socket to wire, tap a socket and then another to wire.
- * Layout: block widget from 300 px to 2100 px; the node menu narrows and the title pill hides below 480 px.
- * Print: the graph and its hash values as drawn, without tools.
- *
- * Files: `.json` is imported and `application/json` exported (`hash-flow.json`): the nodes with their positions and settings and the
- * connections, the same shape as the data block. An import replaces the whole graph and drops connections that break the wiring rules;
- * unknown node kinds or a missing id make the file invalid. A hash flow has no native HTML counterpart, so there are no DOM conversions.
- *
- * Signals: `hash` (string) is the hash shown by the first hash value node, an empty string while it shows nothing.
- * The widget takes no effects: its keys are typed in the nodes, and several key nodes would leave open which one a source feeds.
- *
+ * @data {schemas/graph.schema.json} - The nodes with their kind, position and settings, and the wires between their sockets.
  * @cssprop --ww-text-color - Text color of titles and labels.
  * @cssprop --ww-font-family - Font family.
  * @cssprop --ww-theme-accent-1 - Selection and focus.
@@ -103,6 +93,12 @@ export class WebwriterHash extends LitElementWw {
         "hash-value-node": HashValueNodeUI,
     };
 
+    // No effects: the keys are typed in the nodes, and with several key nodes it would be unclear which one a source feeds.
+    static signals = {
+        /** The hex digest shown by the first hash value node in `nodes`, or an empty string while it shows nothing. */
+        hash: { shape: "string", label: "Hash value" },
+    };
+
     static convertFrom = { ".json": "importJson" };
     static convertTo = { "application/json": "exportJson" };
 
@@ -121,6 +117,7 @@ export class WebwriterHash extends LitElementWw {
 
     // The signal instances stay the same for the life of the widget.
     #hash = signal("");
+    /** @internal The readable signals that `static signals` declares. */
     signals = { hash: computed(() => this.#hash.get()) };
 
     #permissions = new Permissions(this);
@@ -154,11 +151,15 @@ export class WebwriterHash extends LitElementWw {
     readonly msg = this.localize.msg;
 
     /**
-     * If true, enables the side drawer and allow drag-and-drop new nodes (Key, Salt, HashFunction, HashValue) to editor.
+     * Readers may add nodes from the node menu, which is then shown, open at the start. Added nodes start unwired, with an empty key, SHA-256 or a random salt.
+     * A boolean attribute: present with any value, even "false", it allows adding; leave it out to forbid it.
+     * Authors always may; edit mode sets it on a widget without nodes, and markup with nodes keeps what it has.
      */
     @property({ type: Boolean, attribute: true, reflect: true }) accessor allowAdding = false;
     /**
-     * If true, allows user to delete selected nodes from the graph.
+     * Readers may delete nodes (trash button) and the selection (Delete key); without it they can still drag wire ends off.
+     * A boolean attribute: present with any value, even "false", it allows deleting; leave it out to forbid it.
+     * Authors always may; edit mode sets it on a widget without nodes.
      */
     @property({ type: Boolean, attribute: true, reflect: true }) accessor allowDeleting = false;
 
@@ -172,7 +173,11 @@ export class WebwriterHash extends LitElementWw {
     // Moving or selecting nodes renders again without changing what the hashes depend on.
     #flow?: { signature: string; flow: Flow };
 
-    /** The graph from the data block, in the shape the editor works with. Without nodes the default pipeline shows. */
+    /**
+     * The graph from the data block, in the shape the editor works with: unknown nodes and connections that break the wiring rules
+     * are dropped, missing fields get their defaults and the channels of the hash functions follow their connections.
+     * Without nodes the default pipeline shows.
+     */
     get graph(): Graph {
         const stored = this.#data.get().editorState;
         if (stored !== this.#state) {
@@ -197,7 +202,11 @@ export class WebwriterHash extends LitElementWw {
         this.#hash.set(!shown || shown === "Error" ? "" : shown);
     }
 
-    /** Import handler for `.json`: reads and checks the whole file, then returns the function that replaces the graph. */
+    /**
+     * Import handler for `.json`: a file shaped like `editorState` in the data block, `{"nodes":[…],"connections":[…]}`.
+     * The whole file is checked first: it needs a node, and every node a unique id and a known kind. The returned function
+     * replaces the graph; wires that break the rules are dropped.
+     */
     async importJson(file: File) {
         const graph = readFlow(await file.text());
         if (typeof graph === "string") {
@@ -218,7 +227,7 @@ export class WebwriterHash extends LitElementWw {
         };
     }
 
-    /** Export handler for `application/json`: the current graph, including the default pipeline of an untouched widget. */
+    /** Export handler for `application/json`: `hash-flow.json` with the current graph, shaped like `editorState`, including the default pipeline of an untouched widget. */
     exportJson() {
         return new File([writeFlow(this.graph)], "hash-flow.json", { type: "application/json" });
     }

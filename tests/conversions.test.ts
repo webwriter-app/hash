@@ -22,6 +22,11 @@ describe("<webwriter-hash> conversions and signals", function () {
       assert.deepEqual(WebwriterHash.convertFrom, { ".json": "importJson" });
       assert.deepEqual(WebwriterHash.convertTo, { "application/json": "exportJson" });
     });
+    it("declares every published signal with its shape", async () => {
+      const widget = await create({ data: GRAPH });
+      assert.deepEqual(Object.keys(WebwriterHash.signals), Object.keys(widget.signals));
+      assert.equal(WebwriterHash.signals.hash.shape, "string");
+    });
   });
 
   describe("export", () => {

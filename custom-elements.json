@@ -8,7 +8,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Node-and-edge editor for hashing workflows: connect key, salt and hash-function nodes to a hash value node.\nThe graph (nodes, their positions and settings, and the connections) is stored in the widget's JSON data block\nand drawn on a Scene.\n\nKeyboard: nodes and sockets are tab stops (Enter on an output socket starts a wire, Enter on an input socket ends it),\narrow keys move the selected nodes, Delete removes the selection, a node title can be renamed with Enter or F2 in edit mode.\nPointer and touch: drag to move, drag from a socket to wire, tap a socket and then another to wire.\nLayout: block widget from 300 px to 2100 px; the node menu narrows and the title pill hides below 480 px.\nPrint: the graph and its hash values as drawn, without tools.\n\nFiles: `.json` is imported and `application/json` exported (`hash-flow.json`): the nodes with their positions and settings and the\nconnections, the same shape as the data block. An import replaces the whole graph and drops connections that break the wiring rules;\nunknown node kinds or a missing id make the file invalid. A hash flow has no native HTML counterpart, so there are no DOM conversions.\n\nSignals: `hash` (string) is the hash shown by the first hash value node, an empty string while it shows nothing.\nThe widget takes no effects: its keys are typed in the nodes, and several key nodes would leave open which one a source feeds.",
+          "description": "Hashing lab: learners type text into key nodes and see its hex digest live in hash value nodes, optionally salted, with a chosen algorithm.\nUse it to introduce hashing, compare algorithms, show what a salt changes, and for password-guessing activities.\nThe graph of nodes and wires is in the data block, `<script type=\"application/json\" slot=\"data\">`; without nodes the widget shows Key → Salt → SHA-256 → Hash Value.\nReaders can always type keys, pick hash functions, draw new salts, move nodes and rewire, and none of this can be turned off; `allowadding` and `allowdeleting` also let them add and remove nodes.\nNothing is scored: a hash value node shows the digest of its input and cannot hold a target hash.",
           "name": "WebwriterHash",
           "cssProperties": [
             {
@@ -102,57 +102,6 @@
             },
             {
               "kind": "field",
-              "name": "#hash",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ hash: computed(() => this.#hash.get()) }"
-            },
-            {
-              "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#viewport",
-              "privacy": "private",
-              "default": "new Viewport(this, { bounds: () => this.#scene.extent(), margin: 3000, wheel: \"zoom\", fit: () => ({ padding: FIT_PADDING, maxScale: 1, inset: { left: this.#drawer?.open ? this.#drawerWidth : 0 }, follow: \"none\" }), })"
-            },
-            {
-              "kind": "field",
-              "name": "#drag",
-              "privacy": "private",
-              "default": "new Drag(this, { viewport: this.#viewport.core, can: () => this.#permissions.can(\"allowAdding\"), lift: { opacity: 0.9, boxShadow: \"0 4px 10px rgba(0, 0, 0, 0.2)\" }, })"
-            },
-            {
-              "kind": "field",
-              "name": "#scene",
-              "privacy": "private",
-              "type": {
-                "text": "SceneController"
-              },
-              "default": "new SceneController(this, { viewport: this.#viewport.core })"
-            },
-            {
-              "kind": "field",
-              "name": "#shortcuts",
-              "privacy": "private",
-              "default": "new Shortcuts(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#data",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
               "name": "localize",
               "privacy": "protected"
             },
@@ -168,8 +117,8 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "If true, enables the side drawer and allow drag-and-drop new nodes (Key, Salt, HashFunction, HashValue) to editor.",
-              "attribute": "allowAdding",
+              "description": "Readers may add nodes from the node menu, which is then shown, open at the start. Added nodes start unwired, with an empty key, SHA-256 or a random salt.\nA boolean attribute: present with any value, even \"false\", it allows adding; leave it out to forbid it.\nAuthors always may; edit mode sets it on a widget without nodes, and markup with nodes keeps what it has.",
+              "attribute": "allowadding",
               "reflects": true
             },
             {
@@ -179,8 +128,8 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "If true, allows user to delete selected nodes from the graph.",
-              "attribute": "allowDeleting",
+              "description": "Readers may delete nodes (trash button) and the selection (Delete key); without it they can still drag wire ends off.\nA boolean attribute: present with any value, even \"false\", it allows deleting; leave it out to forbid it.\nAuthors always may; edit mode sets it on a widget without nodes.",
+              "attribute": "allowdeleting",
               "reflects": true
             },
             {
@@ -201,73 +150,12 @@
             },
             {
               "kind": "field",
-              "name": "#state",
-              "privacy": "private",
-              "type": {
-                "text": "unknown | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#graph",
-              "privacy": "private",
-              "type": {
-                "text": "Graph"
-              },
-              "default": "{ nodes: [], connections: [] }"
-            },
-            {
-              "kind": "field",
-              "name": "#fallback",
-              "privacy": "private",
-              "type": {
-                "text": "Graph | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#lastPermissions",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "\"\""
-            },
-            {
-              "kind": "field",
-              "name": "#flow",
-              "privacy": "private",
-              "type": {
-                "text": "{ signature: string; flow: Flow } | undefined"
-              }
-            },
-            {
-              "kind": "field",
               "name": "graph",
               "type": {
                 "text": "Graph"
               },
-              "description": "The graph from the data block, in the shape the editor works with. Without nodes the default pipeline shows.",
+              "description": "The graph from the data block, in the shape the editor works with: unknown nodes and connections that break the wiring rules\nare dropped, missing fields get their defaults and the channels of the hash functions follow their connections.\nWithout nodes the default pipeline shows.",
               "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "#currentFlow",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "Flow"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "graph",
-                  "type": {
-                    "text": "Graph"
-                  }
-                }
-              ],
-              "description": "What the hashes depend on is computed once per change; moving or selecting nodes reuses it."
             },
             {
               "kind": "method",
@@ -280,30 +168,12 @@
                   }
                 }
               ],
-              "description": "Import handler for `.json`: reads and checks the whole file, then returns the function that replaces the graph."
+              "description": "Import handler for `.json`: a file shaped like `editorState` in the data block, `{\"nodes\":[…],\"connections\":[…]}`.\nThe whole file is checked first: it needs a node, and every node a unique id and a known kind. The returned function\nreplaces the graph; wires that break the rules are dropped."
             },
             {
               "kind": "method",
               "name": "exportJson",
-              "description": "Export handler for `application/json`: the current graph, including the default pipeline of an untouched widget."
-            },
-            {
-              "kind": "field",
-              "name": "#printing",
-              "privacy": "private",
-              "type": {
-                "text": "AbortController | undefined"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "#beforePrint",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#afterPrint",
-              "privacy": "private"
+              "description": "Export handler for `application/json`: `hash-flow.json` with the current graph, shaped like `editorState`, including the default pipeline of an untouched widget."
             },
             {
               "kind": "method",
@@ -311,361 +181,28 @@
               "description": "Fits the view to the nodes, beside the drawer if it is open."
             },
             {
-              "kind": "field",
-              "name": "#fittedView",
-              "privacy": "private",
-              "type": {
-                "text": "string"
-              },
-              "default": "\"\""
-            },
-            {
-              "kind": "field",
-              "name": "#resizing",
-              "privacy": "private",
-              "type": {
-                "text": "ResizeObserver | undefined"
-              }
-            },
-            {
-              "kind": "method",
-              "name": "#viewKey",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#observeStage",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#drawerWidth",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#drawer",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
               "kind": "method",
               "name": "deleteSelection",
               "description": "Widget action: removes the selected nodes with their connections, and the selected connections."
-            },
-            {
-              "kind": "method",
-              "name": "#commit",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "graph",
-                  "type": {
-                    "text": "Graph"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#change",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "change",
-                  "type": {
-                    "text": "() => void"
-                  }
-                }
-              ],
-              "description": "Changes the graph as one undo step. The step lasts until the render, which writes the block."
-            },
-            {
-              "kind": "method",
-              "name": "#patch",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "change",
-                  "type": {
-                    "text": "Partial<GraphNode>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#deleteNode",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#select",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<SelectDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#move",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<MoveDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#reconnect",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<ReconnectDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#disconnect",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<DisconnectDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#connect",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<ConnectDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#drop",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "CustomEvent<DragCommitDetail>"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#toggleDock",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#editTitle",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#setTitle",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "value",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#titleKey",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                },
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#titleButton",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                },
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#regenerateSalt",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "id",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#content",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "node",
-                  "type": {
-                    "text": "GraphNode"
-                  }
-                },
-                {
-                  "name": "flow",
-                  "type": {
-                    "text": "Flow"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#socket",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "node",
-                  "type": {
-                    "text": "GraphNode"
-                  }
-                },
-                {
-                  "name": "key",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "side",
-                  "type": {
-                    "text": "\"input\" | \"output\""
-                  }
-                },
-                {
-                  "name": "title",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#node",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "node",
-                  "type": {
-                    "text": "GraphNode"
-                  }
-                },
-                {
-                  "name": "flow",
-                  "type": {
-                    "text": "Flow"
-                  }
-                }
-              ]
             }
           ],
           "attributes": [
             {
-              "name": "allowAdding",
+              "name": "allowadding",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
-              "description": "If true, enables the side drawer and allow drag-and-drop new nodes (Key, Salt, HashFunction, HashValue) to editor.",
+              "description": "Readers may add nodes from the node menu, which is then shown, open at the start. Added nodes start unwired, with an empty key, SHA-256 or a random salt.\nA boolean attribute: present with any value, even \"false\", it allows adding; leave it out to forbid it.\nAuthors always may; edit mode sets it on a widget without nodes, and markup with nodes keeps what it has.",
               "fieldName": "allowAdding"
             },
             {
-              "name": "allowDeleting",
+              "name": "allowdeleting",
               "type": {
                 "text": "boolean"
               },
               "default": "false",
-              "description": "If true, allows user to delete selected nodes from the graph.",
+              "description": "Readers may delete nodes (trash button) and the selection (Delete key); without it they can still drag wire ends off.\nA boolean attribute: present with any value, even \"false\", it allows deleting; leave it out to forbid it.\nAuthors always may; edit mode sets it on a widget without nodes.",
               "fieldName": "allowDeleting"
             }
           ],
@@ -673,6 +210,173 @@
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "signals": [
+            {
+              "name": "hash",
+              "shape": "string",
+              "description": "The hex digest shown by the first hash value node in `nodes`, or an empty string while it shows nothing."
+            }
+          ],
+          "dataBlocks": [
+            {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/hash@2/schemas/graph.schema.json",
+                "title": "Hash graph",
+                "description": "The data block of <webwriter-hash>: the node graph under `editorState`. Data flows Key → (Salt) → HashFunction → HashValue. Without nodes, the widget shows Key → Salt → SHA-256 → Hash Value and writes that graph into the block. Other top-level keys are kept.",
+                "type": "object",
+                "properties": {
+                  "editorState": {
+                    "description": "The graph. When the widget writes it, it keeps only `nodes` and `connections`, and only the fields of each node's kind.",
+                    "type": "object",
+                    "properties": {
+                      "nodes": {
+                        "description": "The nodes, any number of each kind. A node without a string `id` or a known `label` is dropped.",
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/node"
+                        },
+                        "default": []
+                      },
+                      "connections": {
+                        "description": "Wires from an output socket to an input socket. Allowed: Key → Salt or HashFunction, Salt → HashFunction, HashFunction → HashValue. Each socket holds one wire, so a key feeds one node: to show one password with and without salt, use two key nodes. A wire that breaks these rules, names a missing node or socket, or reuses a socket is dropped on load.",
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/connection"
+                        },
+                        "default": []
+                      }
+                    }
+                  }
+                },
+                "$defs": {
+                  "node": {
+                    "description": "A node. Only the fields of its kind are read: `value` for Key, `saltValue` for Salt, `selectedFunction` and `inputsCount` for HashFunction. A HashValue node shows the lowercase hex digest of what reaches it, nothing for an empty input; it cannot hold a fixed or target hash.",
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "label"
+                    ],
+                    "properties": {
+                      "id": {
+                        "description": "Unique within the graph; connections refer to it.",
+                        "type": "string",
+                        "examples": [
+                          "k1"
+                        ]
+                      },
+                      "label": {
+                        "description": "The kind of node: Key (text to hash, output `key-output`), Salt (appends a salt, input `salt-input`, output `salt-output`), HashFunction (inputs `in-0` … `in-3`, outputs `out-0` … `out-3`), HashValue (input `hash-value-input`).",
+                        "enum": [
+                          "Key",
+                          "Salt",
+                          "HashFunction",
+                          "HashValue"
+                        ]
+                      },
+                      "customTitle": {
+                        "description": "Heading shown on the node, such as \"Password\". Missing, empty or equal to `label`: the translated name of the kind, in English Key, Salt, Hash Function or Hash Value.",
+                        "type": "string"
+                      },
+                      "x": {
+                        "description": "Left edge on the canvas, in pixels. Nodes are 200 px wide (HashValue 220 px). Put one pipeline per row, columns 260 px apart: Key 0, Salt 260, HashFunction 520, HashValue 780; without any salt node, Key 0, HashFunction 260, HashValue 520.",
+                        "type": "number",
+                        "default": 0
+                      },
+                      "y": {
+                        "description": "Top edge on the canvas, in pixels. Nodes are up to about 220 px high, a Salt node 300 px: keep rows 250 px apart, 350 px below a row with a salt. The view zooms out until all nodes fit, so every extra row makes all text smaller.",
+                        "type": "number",
+                        "default": 0
+                      },
+                      "value": {
+                        "description": "Key: the text to hash. An empty string leaves it for learners to type.",
+                        "type": "string",
+                        "default": ""
+                      },
+                      "saltValue": {
+                        "description": "Salt: text appended to the incoming key with no separator before hashing (key `abc`, salt `xy`: `abcxy` is hashed). Missing: a random 5-character salt is drawn on load; give one for a reproducible hash. Readers can draw a new random salt.",
+                        "type": "string",
+                        "examples": [
+                          "x7Qp2"
+                        ]
+                      },
+                      "selectedFunction": {
+                        "description": "HashFunction: the algorithm. Digests are 40 hex characters for sha1; 64 for sha256, sha3_256, keccak_256 and blake3; 96 for sha384; 128 for sha512. Readers can change it.",
+                        "enum": [
+                          "sha1",
+                          "sha256",
+                          "sha384",
+                          "sha512",
+                          "sha3_256",
+                          "keccak_256",
+                          "blake3"
+                        ],
+                        "default": "sha256"
+                      },
+                      "inputsCount": {
+                        "description": "HashFunction: the number of channels. Channel N hashes what reaches `in-N` and sends it out of `out-N`, so one node hashes up to four inputs side by side with its one algorithm. It must exceed the highest channel you wire: 1 (or omitted) when only `in-0` is wired, 2 for `in-1`. The widget then adds one free channel, up to 4, so saved graphs show one more.",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 4,
+                        "default": 1
+                      }
+                    }
+                  },
+                  "connection": {
+                    "description": "A wire. Socket names are listed under the node `label`.",
+                    "type": "object",
+                    "required": [
+                      "source",
+                      "sourceOutput",
+                      "target",
+                      "targetInput"
+                    ],
+                    "properties": {
+                      "source": {
+                        "description": "The `id` of the node the wire leaves.",
+                        "type": "string"
+                      },
+                      "sourceOutput": {
+                        "description": "The output socket of the source node.",
+                        "enum": [
+                          "key-output",
+                          "salt-output",
+                          "out-0",
+                          "out-1",
+                          "out-2",
+                          "out-3"
+                        ]
+                      },
+                      "target": {
+                        "description": "The `id` of the node the wire enters.",
+                        "type": "string"
+                      },
+                      "targetInput": {
+                        "description": "The input socket of the target node; a hash function's `out-N` carries the hash of its `in-N`.",
+                        "enum": [
+                          "salt-input",
+                          "hash-value-input",
+                          "in-0",
+                          "in-1",
+                          "in-2",
+                          "in-3"
+                        ]
+                      }
+                    },
+                    "examples": [
+                      {
+                        "source": "k1",
+                        "sourceOutput": "key-output",
+                        "target": "h1",
+                        "targetInput": "in-0"
+                      }
+                    ]
+                  }
+                }
+              },
+              "description": "The nodes with their kind, position and settings, and the wires between their sockets."
+            }
+          ],
           "tagName": "webwriter-hash",
           "customElement": true
         }

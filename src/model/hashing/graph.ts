@@ -4,17 +4,26 @@ export type NodeLabel = "Key" | "Salt" | "HashFunction" | "HashValue";
 
 /** A node as the data block stores it. Only the fields of its kind are present. */
 export type GraphNode = {
+  /** Unique within the graph. */
   id: string;
+  /** The kind of node. */
   label: NodeLabel;
+  /** The title shown on the node. Missing or equal to `label`, the translated name of the kind shows. */
   customTitle?: string;
+  /** Top-left corner on the canvas, in pixels. */
   x: number;
   y: number;
+  /** Key: the text that gets hashed. */
   value?: string;
+  /** HashFunction: a key of `hash_algorithms` (default `sha256`); another name gives no hash. */
   selectedFunction?: string;
+  /** HashFunction: the number of channels `in-N`/`out-N`, 1 to 4 (default 1). A connection to a channel beyond it is dropped on load. */
   inputsCount?: number;
+  /** Salt: the text appended to the incoming key, with no separator, before hashing. Missing, a random 5-character salt is drawn. */
   saltValue?: string;
 };
 
+/** A wire from an output socket to an input socket; see {@link ports} for the socket names. */
 export type Connection = { source: string; sourceOutput: string; target: string; targetInput: string };
 export type Graph = { nodes: GraphNode[]; connections: Connection[] };
 
