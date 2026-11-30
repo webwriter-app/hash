@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Hash (`@webwriter/hash@2.1.2`)
-[License: MIT](LICENSE) · Version 2.1.2 · `npm install @webwriter/hash`
+# Hash (`@webwriter/hash@2.2.0`)
+[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/hash`
 
 Visually create hashing workflows with keys, salts, and hash functions.
 <!-- webwriter:metadata:end -->

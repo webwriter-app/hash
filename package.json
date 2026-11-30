@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/hash",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Visually create hashing workflows with keys, salts, and hash functions.",
   "repository": "https://github.com/webwriter-app/hash",
   "keywords": [
