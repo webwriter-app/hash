@@ -66,39 +66,8 @@
             },
             {
               "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ \".json\": \"importJson\" }"
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ \"application/json\": \"exportJson\" }"
-            },
-            {
-              "kind": "field",
-              "name": "permissions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ allowAdding: { label: (widget: { msg: MsgFn }) => widget.msg(\"Adding Nodes\") }, allowDeleting: { label: (widget: { msg: MsgFn }) => widget.msg(\"Deleting Nodes\") }, }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ deleteSelection: { label: (widget: { msg: MsgFn }) => widget.msg(\"Delete selection\", { desc: \"Action that removes the selected nodes and connections\" }), shortcut: \"Delete\", can: \"allowDeleting\", }, }"
+              "name": "options",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -162,9 +131,9 @@
               "name": "importJson",
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],

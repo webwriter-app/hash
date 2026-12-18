@@ -5,7 +5,7 @@ export const styles = css`
     display: block;
     box-sizing: border-box;
     width: 100%;
-    min-width: 300px;
+    min-width: min(300px, 100%);
     max-width: 2100px;
     height: fit-content;
     font-family: var(--ww-font-family, sans-serif);
@@ -103,6 +103,7 @@ export const styles = css`
     border-right: 1px solid #ccc;
   }
   .drawer-dock::part(body) {
+    color: var(--sl-color-neutral-800, CanvasText);
     padding: 0;
     overflow: hidden;
   }
@@ -231,8 +232,12 @@ export const styles = css`
 
   /* Nodes */
   ww-node.node {
-    --socket-size: 16px;
-    --socket-gap: 4px;
+    /* Reserve the hit area before Scene zooms the graph. The salt field has 174 px inside its border. */
+    --target-size: min(174px, max(28px, 25px * var(--ww-scene-counter, 1)));
+    --node-font-size: max(1rem, 9px * min(6, var(--ww-scene-counter, 1)));
+    --sl-input-font-size-medium: var(--node-font-size);
+    --tool-icon-size: max(1.1rem, 0.5 * var(--target-size));
+    --socket-size: max(16px, 0.45 * var(--target-size));
     display: flex;
     flex-direction: column;
     width: 200px;
@@ -266,22 +271,30 @@ export const styles = css`
     outline-color: var(--ww-theme-accent-1, #39bdf8);
   }
 
+  .node-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
   .title {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 100%;
-    min-height: 24px;
-    padding: 8px 28px;
+    flex: 1 1 0;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    padding: 8px 0;
     box-sizing: border-box;
-    font-size: 1rem;
+    font-size: var(--node-font-size);
     font-weight: bold;
     line-height: 1.2;
     text-align: center;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
     color: var(--ww-text-color, black);
     cursor: text;
   }
+  .socket:focus-visible,
   .title:focus-visible,
   ww-node:focus-visible {
     outline: 2px solid var(--ww-theme-accent-1, #39bdf8);
@@ -290,7 +303,7 @@ export const styles = css`
   .title-input {
     width: 100%;
     max-width: 160px;
-    font-size: 1rem;
+    font-size: var(--node-font-size);
     font-weight: bold;
     text-align: center;
     border: none;
@@ -301,19 +314,16 @@ export const styles = css`
   }
 
   .delete-button {
-    position: absolute;
-    top: 14px;
-    right: 7px;
-    z-index: 50;
-    min-width: 28px;
-    min-height: 28px;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
   }
   .delete-button sl-icon {
-    font-size: 1.2rem;
+    font-size: var(--tool-icon-size);
   }
 
   .socket-container {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     margin-top: auto;
     padding-top: 8px;
@@ -322,56 +332,46 @@ export const styles = css`
   .outputs {
     display: flex;
     flex-direction: column;
-    gap: var(--socket-gap);
+    gap: 4px;
+  }
+  .outputs {
+    margin-inline-start: auto;
   }
   .socket {
-    display: block;
+    display: grid;
+    place-items: center;
+    width: var(--target-size);
+    height: var(--target-size);
+    cursor: crosshair;
+  }
+  .socket::before {
+    content: "";
     width: var(--socket-size);
     height: var(--socket-size);
     box-sizing: border-box;
-    border: 2px solid #3b4451;
+    border: max(2px, 0.05 * var(--target-size)) solid #3b4451;
     border-radius: 50%;
     background: white;
-    cursor: crosshair;
   }
-  .socket:hover {
+  .socket:hover::before {
     background: lightgrey;
   }
-  .socket[data-ww-port-candidate] {
+  .socket[data-ww-port-candidate]::before {
     background: #fdd9a0;
   }
-  .socket[data-ww-port-over] {
+  .socket[data-ww-port-over]::before {
     background: #f59e0b;
     box-shadow: 0 0 0 4px #f59e0b66;
   }
 
-  /* A larger socket for fingers: the invisible ring around it takes the press too, at any zoom. */
   @media (pointer: coarse) {
     ww-node.node {
-      --socket-size: 24px;
-      --socket-gap: 20px;
+      --target-size: min(174px, 44px * var(--ww-scene-counter, 1));
+      --socket-size: max(24px, 0.45 * var(--target-size));
     }
-    .socket {
-      position: relative;
-    }
-    .socket::after {
-      content: "";
-      position: absolute;
-      inset: -8px;
-      border-radius: 50%;
-    }
-  }
-
-  @media (pointer: coarse) {
-    .tool {
+    .pill .tool {
       min-width: 44px;
       min-height: 44px;
-    }
-    .delete-button {
-      min-width: 36px;
-      min-height: 36px;
-      top: 8px;
-      right: 3px;
     }
   }
 
@@ -393,6 +393,17 @@ export const styles = css`
     .dock-item {
       padding: 8px 4px;
       font-size: 13px;
+    }
+  }
+  /* A padded details element can leave only 262px for the widget in a 300px column. */
+  @container (max-width: 291px) {
+    .widget-container {
+      --dock-size: 96px;
+    }
+    editor-dock {
+      width: 100%;
+      padding-inline: 6px;
+      overflow-wrap: anywhere;
     }
   }
   @container (min-width: 1400px) {

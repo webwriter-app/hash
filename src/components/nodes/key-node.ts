@@ -11,14 +11,15 @@ export class KeyNodeUI extends NodeContent {
     :host {
       display: block;
       width: 100%;
-      height: 125px;
+      --key-height: max(125px, var(--target-size) + 2px);
+      height: var(--key-height);
     }
     sl-textarea {
       width: 100%;
       height: 100%;
     }
     sl-textarea::part(textarea) {
-      height: 100%;
+      height: calc(var(--key-height) - 2px);
       word-break: break-all;
       overflow-y: auto;
     }

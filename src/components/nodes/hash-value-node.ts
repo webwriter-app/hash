@@ -13,26 +13,30 @@ export class HashValueNodeUI extends NodeContent {
     :host {
       display: block;
       position: relative;
-    }
-    .data-box {
       box-sizing: border-box;
-      display: block;
-      width: 100%;
       border: 1px solid #d4d4d8;
       background: #fcfcfc;
       border-radius: 4px;
+      height: max(125px, 2 * var(--target-size) + 16px);
+    }
+    .data-box {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      height: calc(100% - var(--target-size) - 8px);
+      border: none;
+      background: transparent;
       font-family: inherit;
-      font-size: medium;
+      font-size: var(--node-font-size);
       color: var(--ww-text-color, #3f3f48);
       padding: 6px 8px;
-      height: 125px;
       resize: none;
       white-space: pre-wrap;
       word-break: break-all;
       cursor: not-allowed;
     }
-    .data-box:focus {
-      outline: none;
+    .data-box:focus-visible {
+      outline: 2px solid var(--ww-theme-accent-1, #39bdf8);
     }
     .copy-button {
       position: absolute;
@@ -40,12 +44,12 @@ export class HashValueNodeUI extends NodeContent {
       right: 8px;
       display: grid;
       place-items: center;
-      min-width: 28px;
-      min-height: 28px;
+      min-width: var(--target-size);
+      min-height: var(--target-size);
       padding: 0;
       border: 0;
       background: transparent;
-      font-size: 1rem;
+      font-size: var(--tool-icon-size);
       cursor: pointer;
       color: #555;
     }
@@ -60,8 +64,6 @@ export class HashValueNodeUI extends NodeContent {
       .copy-button {
         bottom: 4px;
         right: 4px;
-        min-width: 44px;
-        min-height: 44px;
       }
     }
     @media print {

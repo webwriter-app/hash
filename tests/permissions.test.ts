@@ -119,7 +119,7 @@ describe("<webwriter-hash> permissions and dock drag", function () {
       let count = 0;
       before(async () => {
         count = nodes(widget).length;
-        log = eventLog(widget, "ww-transactionstart", "ww-transactionend");
+        log = eventLog(widget, "ww-transaction");
         nodes(widget).at(-1)!.querySelector(".delete-button")!.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
         await until(() => nodes(widget).length === count - 1, "the node is deleted");
         await quiet();
@@ -128,7 +128,7 @@ describe("<webwriter-hash> permissions and dock drag", function () {
         assert.equal(stored(widget).editorState.nodes.length, count - 1);
       });
       it("is one undo step", () => {
-        assert.equal(log.join(), "ww-transactionstart,ww-transactionend");
+        assert.equal(log.join(), "ww-transaction,abort");
       });
     });
   });

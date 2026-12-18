@@ -69,15 +69,17 @@ describe("<webwriter-hash> data block, language and edit mode", function () {
       assert.notEqual(title(), "Key");
     });
     it("declares the permissions in the language", () => {
-      assert.equal(widget.permissions!.allowAdding.label, "Knoten hinzufügen");
+      assert.equal(widget.options.allowAdding.label, "Knoten hinzufügen");
     });
     it("does not copy lang onto the attribute of a nested widget", () => {
       assert.equal(widget.getAttribute("lang"), "de");
       assert.isFalse(nodes(widget)[0].hasAttribute("lang"));
     });
-    it("keeps the static declaration in the source language", () => {
-      const label = (customElements.get("webwriter-hash") as any).permissions.allowAdding.label;
-      assert.equal(label({ msg: (text: string) => text }), "Adding Nodes");
+    it("marks the two action grants as boolean permission options", () => {
+      for (const option of [widget.options.allowAdding, widget.options.allowDeleting]) {
+        assert.equal(option.type, "checkbox");
+        assert.isTrue(option.permission);
+      }
     });
     it("finds the catalog of a regional tag (zh-TW)", async () => {
       widget.setAttribute("lang", "zh-TW");
@@ -88,6 +90,7 @@ describe("<webwriter-hash> data block, language and edit mode", function () {
       widget.removeAttribute("lang");
       await until(() => header() === "Nodes", "back to the source language");
       assert.equal(header(), "Nodes");
+      assert.equal(widget.options.allowAdding.label, "Adding Nodes");
     });
   });
 
