@@ -39,7 +39,10 @@ describe("<webwriter-hash> input, layout, theme and print", function () {
       dispatchKey(title, "Enter");
       await until(() => widget.editingTitle !== null, "the title field opens");
       await widget.updateComplete;
-      assert.isOk(widget.shadowRoot!.querySelector(".title-input"));
+      const input = widget.shadowRoot!.querySelector<HTMLInputElement>(".title-input")!;
+      assert.isOk(input);
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, composed: true, cancelable: true }));
+      assert.isNotNull(widget.editingTitle);
     });
     it("keeps typed Delete and arrow keys in the title field away from the nodes", async () => {
       const before = JSON.stringify(graphOf(widget)?.nodes ?? GRAPH.nodes);
@@ -80,9 +83,15 @@ describe("<webwriter-hash> input, layout, theme and print", function () {
       await quiet();
       assert.notEqual(graphOf(widget).nodes.find((n: any) => n.id === "h1").x, before);
     });
-    it("labels the sockets", () => {
+    it("labels wire destinations and makes only the starting sockets buttons", () => {
       const ports = [...widget.shadowRoot!.querySelectorAll<HTMLElement>("[data-ww-port]")];
-      assert.isTrue(ports.every((port) => port.getAttribute("aria-label")));
+      assert.isAbove(ports.length, 0);
+      for (const port of ports) {
+        const output = port.hasAttribute("data-ww-link");
+        assert.isOk(port.getAttribute("aria-label"));
+        assert.equal(port.getAttribute("role"), output ? "button" : "img");
+        assert.equal(port.tabIndex, output ? 0 : -1);
+      }
     });
   });
 
@@ -131,11 +140,13 @@ describe("<webwriter-hash> input, layout, theme and print", function () {
       assert.isBelow(Math.abs(moved.x - (600 + 50 / scale)), 3);
       assert.isBelow(Math.abs(moved.y - 30 / scale), 3);
     });
-    it("keeps the controls at 24 px or more", () => {
-      const sizes = [...widget.shadowRoot!.querySelectorAll<HTMLElement>("button.tool, .delete-button")].filter((element) => element.offsetWidth > 0);
-      assert.isAbove(sizes.length, 0);
-      // Sizes in CSS pixels before the zoom of the canvas.
-      assert.isTrue(sizes.every((element) => element.offsetWidth >= 24 && element.offsetHeight >= 24));
+    it("keeps every visible tool at least 24 px across after zoom", () => {
+      const tools = [...widget.shadowRoot!.querySelectorAll<HTMLElement>("button.tool")].filter((element) => element.offsetWidth > 0);
+      assert.isAbove(tools.length, 0);
+      for (const tool of tools) {
+        const box = tool.getBoundingClientRect();
+        assert.isAtLeast(Math.min(box.width, box.height), 24);
+      }
     });
   });
 
@@ -155,6 +166,16 @@ describe("<webwriter-hash> input, layout, theme and print", function () {
         await resize(width);
         assert.approximately(widget.getBoundingClientRect().width, width, 1);
         assert.isAtMost(widget.scrollWidth, widget.clientWidth + 1);
+        const root = widget.shadowRoot!;
+        const controls = [...root.querySelectorAll(".title, .delete-button, [data-ww-port]"),
+          root.querySelector("hash-value-node")!.shadowRoot!.querySelector(".copy-button")!];
+        for (const control of controls) {
+          const box = control.getBoundingClientRect();
+          assert.isAtLeast(Math.min(box.width, box.height), 24, control.className);
+        }
+        const first = portOf(widget, "h1", "out-0").getBoundingClientRect();
+        const second = portOf(widget, "h1", "out-1").getBoundingClientRect();
+        assert.isAtMost(first.bottom, second.top, "adjacent wire targets stay separate");
       });
     }
     it("hides the title pill and slims the node menu below 480 px", async () => {
@@ -172,6 +193,29 @@ describe("<webwriter-hash> input, layout, theme and print", function () {
       await wait(800);
       const view = widget.shadowRoot!.querySelector("ww-scene")!.getBoundingClientRect();
       assert.isTrue(nodes(widget).every((node) => { const box = node.getBoundingClientRect(); return box.right <= view.right + 1 && box.bottom <= view.bottom + 1; }));
+    });
+    it("keeps all four nodes and their controls usable inside a padded 300px column", async () => {
+      const data = { ...LOOSE, nodes: LOOSE.nodes.map((node, i) => ({ ...node, x: i * 260, y: 0 })) };
+      widget = await create({ attrs: { allowadding: "", allowdeleting: "" }, data, editing: true });
+      const column = widget.parentElement!;
+      column.style.boxSizing = "border-box";
+      column.style.paddingInline = "19px";
+      await resize(300);
+      const root = widget.shadowRoot!;
+      const drawer = root.querySelector("#drawer")!.shadowRoot!.querySelector('[part="panel"]')!.getBoundingClientRect();
+      const view = root.querySelector("ww-scene")!.getBoundingClientRect();
+      for (const node of nodes(widget)) {
+        const box = node.getBoundingClientRect();
+        assert.isAtLeast(box.left, drawer.right);
+        assert.isAtMost(box.right, view.right);
+      }
+      const controls = [...root.querySelectorAll(".title, .delete-button, [data-ww-port], .dock-item"),
+        root.querySelector("salt-node")!.shadowRoot!.querySelector(".refresh-icon")!,
+        root.querySelector("hash-value-node")!.shadowRoot!.querySelector(".copy-button")!];
+      for (const control of controls) {
+        const box = control.getBoundingClientRect();
+        assert.isAtLeast(Math.min(box.width, box.height), 24, control.className);
+      }
     });
   });
 

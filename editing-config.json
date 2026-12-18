@@ -298,13 +298,7 @@
       "sw": "Hashi",
       "ha": "Hash",
       "af": "Hutswaarde"
-    },
-    "importFormats": [
-      ".json"
-    ],
-    "exportFormats": [
-      "application/json"
-    ]
+    }
   },
   "./snippets/password-pioneers-station-1": {
     "label": {

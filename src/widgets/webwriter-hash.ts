@@ -1,3 +1,4 @@
+import { checkFileSize } from "@webwriter/widget/messages/shared";
 import { html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { LitElementWw, computed, signal } from "@webwriter/lit";
@@ -6,13 +7,12 @@ import { jsonData } from "@webwriter/lit/data";
 import { Drag, type DragCommitDetail } from "@webwriter/lit/drag";
 import { SceneController } from "@webwriter/lit/scene";
 import { Shortcuts } from "@webwriter/lit/shortcuts";
-import { Viewport } from "@webwriter/lit/viewport";
+import { Viewport, type ViewportFitDetail } from "@webwriter/lit/viewport";
 import { localizer } from "@webwriter/lit/localize";
 import { sceneElements, webglAvailable, type ConnectDetail, type DisconnectDetail, type MoveDetail, type ReconnectDetail, type SelectDetail } from "@webwriter/widget/scene";
 import { PixiScene } from "@webwriter/widget/scene/pixi";
 import { transaction } from "@webwriter/widget/transaction";
-import type { MsgFn } from "@lit/localize";
-import "@shoelace-style/shoelace/dist/themes/light.css";
+import "@webwriter/lit/shoelace.css";
 
 import SlIcon from "@shoelace-style/shoelace/dist/components/icon/icon.component.js";
 import SlDrawer from "@shoelace-style/shoelace/dist/components/drawer/drawer.component.js";
@@ -94,40 +94,41 @@ export class WebwriterHash extends LitElementWw {
     };
 
     // No effects: the keys are typed in the nodes, and with several key nodes it would be unclear which one a source feeds.
-    static signals = {
-        /** The hex digest shown by the first hash value node in `nodes`, or an empty string while it shows nothing. */
-        hash: { shape: "string", label: "Hash value" },
-    };
 
-    static convertFrom = { ".json": "importJson" };
-    static convertTo = { "application/json": "exportJson" };
-
-    static permissions = {
-        allowAdding: { label: (widget: { msg: MsgFn }) => widget.msg("Adding Nodes") },
-        allowDeleting: { label: (widget: { msg: MsgFn }) => widget.msg("Deleting Nodes") },
-    };
-
-    static actions = {
-        deleteSelection: {
-            label: (widget: { msg: MsgFn }) => widget.msg("Delete selection", { desc: "Action that removes the selected nodes and connections" }),
-            shortcut: "Delete",
-            can: "allowDeleting",
-        },
-    };
+    get options() {
+        return {
+            allowAdding: { type: "checkbox" as const, permission: true, label: this.msg("Adding Nodes") },
+            allowDeleting: { type: "checkbox" as const, permission: true, label: this.msg("Deleting Nodes") },
+            importJson: { type: "file" as const, accept: ".json", label: { _: "Import JSON", de: "JSON importieren" } },
+            exportJson: { type: "button" as const, label: { _: "Export JSON", de: "JSON exportieren" } },
+            deleteSelection: {
+                type: "button" as const,
+                label: this.msg("Delete selection", { desc: "Action that removes the selected nodes and connections" }),
+                shortcut: "Delete",
+                can: "allowDeleting",
+            },
+        };
+    }
 
     // The signal instances stay the same for the life of the widget.
     #hash = signal("");
-    /** @internal The readable signals that `static signals` declares. */
-    signals = { hash: computed(() => this.#hash.get()) };
+    readonly signals = {
+        /** The hex digest shown by the first hash value node in `nodes`, or an empty string while it shows nothing. */
+        hash: { signal: computed(() => this.#hash.get()), shape: "string", label: "Hash value" },
+    };
 
     #permissions = new Permissions(this);
-    // Fitting leaves the part of the window under the open drawer free, and only an explicit fit moves the view:
-    // nodes added later do not.
+    // Fit beside the drawer on resize, without moving the view when a node is added.
     #viewport = new Viewport(this, {
         bounds: () => this.#scene.extent(),
         margin: 3000,
         wheel: "zoom",
-        fit: () => ({ padding: FIT_PADDING, maxScale: 1, inset: { left: this.#drawer?.open ? this.#drawerWidth : 0 }, follow: "none" }),
+        fit: () => ({
+            padding: this.clientWidth < 480 ? 8 : FIT_PADDING,
+            maxScale: 1,
+            inset: { left: this.#drawer?.open ? this.#drawerWidth : 0 },
+            follow: "window",
+        }),
     });
     // Dock entries are dragged onto the canvas; the commit creates the node.
     #drag = new Drag(this, {
@@ -207,7 +208,8 @@ export class WebwriterHash extends LitElementWw {
      * The whole file is checked first: it needs a node, and every node a unique id and a known kind. The returned function
      * replaces the graph; wires that break the rules are dropped.
      */
-    async importJson(file: File) {
+    async importJson([file]: File[]) {
+        await checkFileSize(this, file);
         const graph = readFlow(await file.text());
         if (typeof graph === "string") {
             throw new Error({
@@ -232,7 +234,7 @@ export class WebwriterHash extends LitElementWw {
         return new File([writeFlow(this.graph)], "hash-flow.json", { type: "application/json" });
     }
 
-    #printing?: AbortController;
+    #listeners?: AbortController;
 
     // A WebGL canvas can print blank or stale at paper width, so the graph is drawn once more as a static picture for paper.
     #beforePrint = () => {
@@ -280,16 +282,15 @@ export class WebwriterHash extends LitElementWw {
 
     disconnectedCallback() {
         super.disconnectedCallback();
-        this.#printing?.abort();
-        this.#printing = undefined;
-        this.#resizing?.disconnect();
-        this.#resizing = undefined;
+        this.#listeners?.abort();
+        this.#listeners = undefined;
     }
 
     connectedCallback() {
-        this.#printing = new AbortController();
-        window.addEventListener("beforeprint", this.#beforePrint, { signal: this.#printing.signal });
-        window.addEventListener("afterprint", this.#afterPrint, { signal: this.#printing.signal });
+        this.#listeners = new AbortController();
+        this.addEventListener("ww-viewportfit", this.#refitControls, { signal: this.#listeners.signal });
+        this.ownerDocument.defaultView?.addEventListener("beforeprint", this.#beforePrint, { signal: this.#listeners.signal });
+        this.ownerDocument.defaultView?.addEventListener("afterprint", this.#afterPrint, { signal: this.#listeners.signal });
         const rawLegacyState = this.getAttribute("editorstate");
         let legacyEditorState: Partial<Graph> | undefined;
         if (rawLegacyState !== null) {
@@ -297,7 +298,6 @@ export class WebwriterHash extends LitElementWw {
             catch { legacyEditorState = undefined; }
         }
         super.connectedCallback();
-        if (this.hasUpdated) this.#observeStage();
         if (this.#data.get().editorState) this.removeAttribute("editorstate");
         else if (legacyEditorState?.nodes) {
             this.#data.set({ editorState: legacyEditorState });
@@ -316,7 +316,6 @@ export class WebwriterHash extends LitElementWw {
         if (!this.isConnected) return;
         if (!this.#graph.nodes.length) this.#data.set({ editorState: this.graph });
         this.zoomToNodes();
-        this.#observeStage();
     }
 
     protected updated(changed: PropertyValues<this>) {
@@ -336,28 +335,22 @@ export class WebwriterHash extends LitElementWw {
     /** Fits the view to the nodes, beside the drawer if it is open. */
     zoomToNodes() {
         if (!this.graph.nodes.length) return;
-        void this.#viewport.fit().then(() => {
-            this.#fittedView = this.#viewKey();
-        });
+        void this.#viewport.fit();
     }
 
-    // The view after the last fit; a container resize fits again only while the reader has not panned or zoomed since.
-    #fittedView = "";
-    #resizing?: ResizeObserver;
-
-    #viewKey() {
-        const { x, y, scale } = this.#viewport;
-        return [x, y, scale].map((value) => Math.round(value * 10)).join();
-    }
-
-    #observeStage() {
-        const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
-        if (!stage || this.#resizing) return;
-        this.#resizing = new ResizeObserver(() => {
-            if (this.#fittedView && this.#viewKey() === this.#fittedView) this.zoomToNodes();
-        });
-        this.#resizing.observe(stage);
-    }
+    // On resize the heading and socket rows may wrap. Refit after measurement until the zoom settles.
+    #refitControls = async (event: Event) => {
+        const { detail } = event as CustomEvent<ViewportFitDetail>;
+        if (detail.reason !== "follow") return;
+        let { x, y, scale } = detail;
+        for (let pass = 0; pass < 3; pass++) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            if (!this.isConnected || this.#viewport.x !== x || this.#viewport.y !== y || this.#viewport.scale !== scale) return;
+            const next = await this.#viewport.fit();
+            if (next.scale === scale) return;
+            ({ x, y, scale } = next);
+        }
+    };
 
     get #drawerWidth() {
         const size = parseFloat(this.#drawer ? getComputedStyle(this.#drawer).getPropertyValue("--size") : "");
@@ -413,9 +406,35 @@ export class WebwriterHash extends LitElementWw {
         this.#commit({ ...this.graph, nodes: this.graph.nodes.map((node) => (moved.has(node.id) ? { ...node, x: moved.get(node.id)!.x, y: moved.get(node.id)!.y } : node)) });
     }
 
+    // Enlarging the sockets can put the next free channel outside Scene's snap radius.
+    // With multiple channels, a drop on an occupied input still uses the nearest free one.
+    #wire(detail: ConnectDetail | ReconnectDetail) {
+        const { from, to, target, pointer } = detail;
+        if (to.includes(":")) return wireOf(from, to);
+        const occupied = new Set(this.graph.connections.filter(wire => wire.target === to).map(wire => wire.targetInput));
+        if ("previous" in detail) {
+            const previous = wireOf(detail.previous.from, detail.previous.to);
+            if (previous.target === to) occupied.delete(previous.targetInput);
+        }
+        const inputs = Array.from(target.querySelectorAll<HTMLElement>(".inputs [data-ww-port]"),
+            port => ({ key: port.dataset.wwPort!, box: port.getBoundingClientRect() }));
+        if (pointer) {
+            const { clientX, clientY } = pointer;
+            const hit = inputs.some(({ box }) =>
+                clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom);
+            if (!hit) return null;
+            const distance = (box: DOMRect) => Math.abs(clientY - box.top - box.height / 2);
+            inputs.sort((a, b) => distance(a.box) - distance(b.box));
+        }
+        const input = inputs.find(({ key }) => !occupied.has(key));
+        return input ? wireOf(from, `${to}:${input.key}`) : null;
+    }
+
     #reconnect(event: CustomEvent<ReconnectDetail>) {
-        const { previous, from, to } = event.detail;
-        const graph = reconnect(this.graph, wireOf(previous.from, previous.to), wireOf(from, to));
+        const { previous } = event.detail;
+        const wire = this.#wire(event.detail);
+        if (!wire) return void event.preventDefault();
+        const graph = reconnect(this.graph, wireOf(previous.from, previous.to), wire);
         if (graph === this.graph) return void event.preventDefault();
         this.#commit(graph);
     }
@@ -425,7 +444,9 @@ export class WebwriterHash extends LitElementWw {
     }
 
     #connect(event: CustomEvent<ConnectDetail>) {
-        const graph = connect(this.graph, wireOf(event.detail.from, event.detail.to));
+        const wire = this.#wire(event.detail);
+        if (!wire) return void event.preventDefault();
+        const graph = connect(this.graph, wire);
         if (graph === this.graph) return void event.preventDefault();
         this.#commit(graph);
     }
@@ -470,6 +491,7 @@ export class WebwriterHash extends LitElementWw {
 
     #titleKey(event: KeyboardEvent, id: string) {
         event.stopPropagation();
+        if (event.isComposing || event.defaultPrevented) return;
         if (event.key === "Enter") this.#setTitle(id, (event.target as HTMLInputElement).value);
         else if (event.key === "Escape") this.editingTitle = null;
     }
@@ -500,9 +522,10 @@ export class WebwriterHash extends LitElementWw {
     }
 
     #socket(node: GraphNode, key: string, side: "input" | "output", title: string) {
+        // Scene makes outputs keyboard buttons. Inputs are labelled destinations for a wire.
         return html`<div class="socket-row" title=${key}>
             ${side === "input"
-                ? html`<span class="socket" data-ww-port=${key} aria-label=${`${title}: ${this.msg("Input", { desc: "Label of a socket that takes a wire" })} ${key}`} data-ww-accept=${acceptedKinds(node)} data-ww-capacity="1" data-ww-side="left"></span>`
+                ? html`<span class="socket" role="img" data-ww-port=${key} aria-label=${`${title}: ${this.msg("Input", { desc: "Label of a socket that takes a wire" })} ${key}`} data-ww-accept=${acceptedKinds(node)} data-ww-capacity="1" data-ww-side="left"></span>`
                 : html`<span class="socket" data-ww-port=${key} aria-label=${`${title}: ${this.msg("Output", { desc: "Label of a socket that starts a wire" })} ${key}`} data-ww-link=${linkKind(node)} data-ww-capacity="1" data-ww-side="right"></span>`}
         </div>`;
     }
@@ -511,20 +534,22 @@ export class WebwriterHash extends LitElementWw {
         const { inputs, outputs } = ports(node);
         const title = displayNodeTitle(node.label, node.customTitle, this.msg);
         return html`
-            <ww-node class="node ${NODE_CLASS[node.label]}" part="node" data-ww-key=${node.id} x=${node.x} y=${node.y} selectable movable ?selected=${this.selection.has(node.id)}>
-                <div class="title" part="title" @click=${() => this.#editTitle(node.id)}
-                    tabindex=${this.#permissions.editing && this.editingTitle !== node.id ? 0 : nothing} role=${this.#permissions.editing && this.editingTitle !== node.id ? "button" : nothing}
-                    aria-label=${this.#permissions.editing && this.editingTitle !== node.id ? this.msg("Rename node", { desc: "Label of the node title, which a click or Enter turns into a text field" }) + ": " + title : nothing}
-                    @keydown=${(event: KeyboardEvent) => this.#permissions.editing && this.editingTitle !== node.id && event.target === event.currentTarget && this.#titleButton(event, node.id)}>
-                    ${this.editingTitle === node.id
-                        ? html`<input class="title-input" aria-label=${this.msg("Node title", { desc: "Label of the text field for renaming a node" })} .value=${title} @blur=${(event: Event) => this.#setTitle(node.id, (event.target as HTMLInputElement).value)} @keydown=${(event: KeyboardEvent) => this.#titleKey(event, node.id)} @pointerdown=${(event: Event) => event.stopPropagation()} />`
-                        : html`<span>${title}</span>`}
+            <ww-node class="node ${NODE_CLASS[node.label]}" part="node" data-ww-accept=${node.label === "HashFunction" && inputs.length > 1 ? acceptedKinds(node) : nothing} data-ww-key=${node.id} x=${node.x} y=${node.y} selectable movable ?selected=${this.selection.has(node.id)}>
+                <div class="node-heading">
+                    <div class="title" part="title" @click=${() => this.#editTitle(node.id)}
+                        tabindex=${this.#permissions.editing && this.editingTitle !== node.id ? 0 : nothing} role=${this.#permissions.editing && this.editingTitle !== node.id ? "button" : nothing}
+                        aria-label=${this.#permissions.editing && this.editingTitle !== node.id ? this.msg("Rename node", { desc: "Label of the node title, which a click or Enter turns into a text field" }) + ": " + title : nothing}
+                        @keydown=${(event: KeyboardEvent) => this.#permissions.editing && this.editingTitle !== node.id && event.target === event.currentTarget && this.#titleButton(event, node.id)}>
+                        ${this.editingTitle === node.id
+                            ? html`<input class="title-input" aria-label=${this.msg("Node title", { desc: "Label of the text field for renaming a node" })} .value=${title} @blur=${(event: Event) => this.#setTitle(node.id, (event.target as HTMLInputElement).value)} @keydown=${(event: KeyboardEvent) => this.#titleKey(event, node.id)} @pointerdown=${(event: Event) => event.stopPropagation()} />`
+                            : html`<span>${title}</span>`}
+                    </div>
+                    ${this.#permissions.can("allowDeleting")
+                        ? html`<sl-tooltip content=${this.msg("Delete node")} placement="top-start">
+                            <button type="button" class="delete-button tool" aria-label=${this.msg("Delete node")} @pointerdown=${(event: Event) => event.stopPropagation()} @keydown=${(event: Event) => event.stopPropagation()} @click=${() => this.#deleteNode(node.id)}><sl-icon src=${IconTrash}></sl-icon></button>
+                        </sl-tooltip>`
+                        : nothing}
                 </div>
-                ${this.#permissions.can("allowDeleting")
-                    ? html`<sl-tooltip content=${this.msg("Delete node")} placement="top-start">
-                        <button type="button" class="delete-button tool" aria-label=${this.msg("Delete node")} @pointerdown=${(event: Event) => event.stopPropagation()} @keydown=${(event: Event) => event.stopPropagation()} @click=${() => this.#deleteNode(node.id)}><sl-icon src=${IconTrash}></sl-icon></button>
-                    </sl-tooltip>`
-                    : nothing}
                 ${this.#content(node, flow)}
                 <div class="socket-container">
                     <div class="inputs">${inputs.map((key) => this.#socket(node, key, "input", title))}</div>

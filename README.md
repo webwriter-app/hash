@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Hash (`@webwriter/hash@2.2.0`)
-[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/hash`
+# Hash (`@webwriter/hash@2.3.0`)
+[License: MIT](LICENSE) · Version 2.3.0 · `npm install @webwriter/hash`
 
 Visually create hashing workflows with keys, salts, and hash functions.
 <!-- webwriter:metadata:end -->
@@ -254,18 +254,18 @@ Nothing is scored: a hash value node shows the digest of its input and cannot ho
 - `--ww-theme-accent-5`: Border of salt nodes.
 
 **Methods:**
-- `importJson(file)`: Import handler for `.json`: a file shaped like `editorState` in the data block, `{"nodes":[…],"connections":[…]}`. The whole file is checked first: it needs a node, and every node a unique id and a known kind. The returned function replaces the graph; wires that break the rules are dropped.
+- `importJson([file])`: Import handler for `.json`: a file shaped like `editorState` in the data block, `{"nodes":[…],"connections":[…]}`. The whole file is checked first: it needs a node, and every node a unique id and a known kind. The returned function replaces the graph; wires that break the rules are dropped.
 - `exportJson()`: Export handler for `application/json`: `hash-flow.json` with the current graph, shaped like `editorState`, including the default pipeline of an untouched widget.
 - `zoomToNodes()`: Fits the view to the nodes, beside the drawer if it is open.
 - `deleteSelection()`: Widget action: removes the selected nodes with their connections, and the selected connections.
 
-**Editing config:** `label: Hash` · `importFormats: .json` · `exportFormats: application/json`
+**Editing config:** `label: Hash`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
 
 <details>
-<summary>Password Pioneers Station-1: <code>&lt;webwriter-hash&gt;</code></summary>
+<summary>Password Pioneers · Station 1: <code>&lt;webwriter-hash&gt;</code></summary>
 
 ```html
 <webwriter-hash id="ww-3d7a66f8-8323-4543-b6fe-5a0a0471c33d" allowadding="" allowdeleting=""><script type="application/json" slot="data">{"editorState":{"nodes":[{"id":"f31b52c3ba1a53d1","label":"Key","customTitle":"Key","x":226.65656525242417,"y":-4.611436303780264,"value":""},{"id":"afd6876977d65732","label":"HashFunction","customTitle":"HashFunction","x":520,"y":0,"selectedFunction":"sha256","inputsCount":2},{"id":"4f2d9ba0f9bece73","label":"HashValue","customTitle":"HashValue","x":780,"y":0}],"connections":[{"source":"afd6876977d65732","sourceOutput":"out-0","target":"4f2d9ba0f9bece73","targetInput":"hash-value-input"},{"source":"f31b52c3ba1a53d1","sourceOutput":"key-output","target":"afd6876977d65732","targetInput":"in-0"}]}}</script></webwriter-hash>
@@ -274,7 +274,7 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 <details>
-<summary>Password Pioneers Station-2: <code>&lt;webwriter-hash&gt;</code></summary>
+<summary>Password Pioneers · Station 2: <code>&lt;webwriter-hash&gt;</code></summary>
 
 ```html
 <webwriter-hash id="ww-cad33818-1270-44af-9ed9-924d378b2fa4" allowadding="" allowdeleting=""><script type="application/json" slot="data">{"editorState":{"nodes":[{"id":"1e2ba110b73758a2","label":"Key","customTitle":"Key","x":238.70183041221216,"y":0.22261770148026316,"value":""},{"id":"35e7268f6a2370e9","label":"HashFunction","customTitle":"HashFunction","x":520,"y":0,"selectedFunction":"sha256","inputsCount":2},{"id":"9456e4a17dfcedc4","label":"HashValue","customTitle":"HashValue","x":780,"y":0}],"connections":[{"source":"35e7268f6a2370e9","sourceOutput":"out-0","target":"9456e4a17dfcedc4","targetInput":"hash-value-input"},{"source":"1e2ba110b73758a2","sourceOutput":"key-output","target":"35e7268f6a2370e9","targetInput":"in-0"}]}}</script></webwriter-hash>
@@ -283,7 +283,7 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 <details>
-<summary>Password Pioneers Station-3: <code>&lt;webwriter-hash&gt;</code></summary>
+<summary>Password Pioneers · Station 3: <code>&lt;webwriter-hash&gt;</code></summary>
 
 ```html
 <webwriter-hash id="ww-343f5b43-b362-4a69-a386-b694d9e7b28d" allowadding="" allowdeleting=""><script type="application/json" slot="data">{"editorState":{"nodes":[{"id":"50d6b785536a2ce9","label":"Key","customTitle":"Key","x":0,"y":0,"value":""},{"id":"8c1c4c7012fda243","label":"Salt","customTitle":"Salt","x":260,"y":0,"saltValue":"w2gss"},{"id":"9ca617355067b20c","label":"HashFunction","customTitle":"HashFunction","x":520,"y":0,"selectedFunction":"sha256","inputsCount":2},{"id":"73bec2e04f832157","label":"HashValue","customTitle":"HashValue","x":780,"y":0}],"connections":[{"source":"50d6b785536a2ce9","sourceOutput":"key-output","target":"8c1c4c7012fda243","targetInput":"salt-input"},{"source":"8c1c4c7012fda243","sourceOutput":"salt-output","target":"9ca617355067b20c","targetInput":"in-0"},{"source":"9ca617355067b20c","sourceOutput":"out-0","target":"73bec2e04f832157","targetInput":"hash-value-input"}]}}</script></webwriter-hash>
@@ -292,10 +292,10 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 ## Snippets
-Examples and templates that WebWriter inserts as they are: Password Pioneers Station-1 (`@webwriter/hash/snippets/password-pioneers-station-1.html`), Password Pioneers Station-2 (`@webwriter/hash/snippets/password-pioneers-station-2.html`), Password Pioneers Station-3 (`@webwriter/hash/snippets/password-pioneers-station-3.html`).
+Examples and templates that WebWriter inserts as they are: Password Pioneers · Station 1 (`@webwriter/hash/snippets/password-pioneers-station-1.html`), Password Pioneers · Station 2 (`@webwriter/hash/snippets/password-pioneers-station-2.html`), Password Pioneers · Station 3 (`@webwriter/hash/snippets/password-pioneers-station-3.html`).
 
 *Attributes configure a widget in HTML; properties, methods and events are its JavaScript API. Signals are values a widget publishes; a widget with an id publishes them as `#id[signal]`, which another widget's effect attribute reads. Editing config describes how [WebWriter](https://webwriter.app) treats the widget.*
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

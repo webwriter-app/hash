@@ -150,6 +150,12 @@ export const emit = (element: Element, type: string, value: unknown) =>
   element.dispatchEvent(new CustomEvent(type, { detail: { value }, bubbles: true, composed: true }));
 export const eventLog = (widget: Hash, ...types: string[]) => {
   const log: string[] = [];
-  for (const type of types) widget.addEventListener(type, () => log.push(type));
+  for (const type of types) widget.addEventListener(type, (event: Event) => {
+    log.push(type);
+    if (type === "ww-transaction") {
+      const { signal } = (event as CustomEvent<{ signal: AbortSignal }>).detail;
+      signal.addEventListener("abort", () => log.push("abort"), { once: true });
+    }
+  });
   return log;
 };

@@ -15,13 +15,11 @@ export const styles = css`
   .dock-header {
     font-size: 12px;
     font-weight: bold;
-    color: var(--ww-text-color, #3f3f48);
     text-transform: uppercase;
     margin-top: 5px;
   }
 
   .dock-instruction {
-    color: var(--ww-text-color, #3f3f48);
     font-size: 11px;
     font-weight: 500;
     margin-bottom: 12px;

@@ -32,14 +32,14 @@ export class SaltNodeUI extends NodeContent {
       border-radius: 4px;
       background-color: white;
       font-family: inherit;
-      font-size: medium;
+      font-size: var(--node-font-size);
       color: var(--ww-text-color, #3f3f48);
       padding: 6px 8px;
       line-height: 1.4;
       word-break: break-all;
       overflow-y: scroll;
       cursor: not-allowed;
-      height: 125px;
+      height: max(125px, var(--target-size));
     }
     .salt-key-input::-webkit-scrollbar {
       width: 6px;
@@ -63,29 +63,37 @@ export class SaltNodeUI extends NodeContent {
       color: #aaa;
       font-style: italic;
     }
+    sl-input::part(base) {
+      flex-wrap: wrap;
+      height: auto;
+    }
+    sl-input::part(suffix) {
+      margin-inline-start: auto;
+    }
+    sl-input::part(input) {
+      flex-basis: 0;
+      min-width: var(--target-size);
+      min-height: var(--target-size);
+    }
     .refresh-icon {
+      margin-inline-end: 0;
       display: grid;
       place-items: center;
-      min-width: 28px;
-      min-height: 28px;
+      min-width: var(--target-size);
+      min-height: var(--target-size);
       padding: 0;
       border: 0;
       background: transparent;
-      font-size: 1.1rem;
+      font-size: var(--tool-icon-size);
       cursor: pointer;
       color: #555;
     }
     .refresh-icon:hover {
       color: #2e7d32;
     }
+    .salt-key-input:focus-visible,
     .refresh-icon:focus-visible {
       outline: 2px solid var(--ww-theme-accent-1, #39bdf8);
-    }
-    @media (pointer: coarse) {
-      .refresh-icon {
-        min-width: 44px;
-        min-height: 44px;
-      }
     }
     @media print {
       .refresh-icon {
@@ -126,8 +134,8 @@ export class SaltNodeUI extends NodeContent {
         </sl-input>
 
         <div>
-          <label class="shoelace-label">${this.msg(html`Key + <b>Salt</b>`, { desc: "Label of the field showing the key with the salt appended" })}</label>
-          <div class="salt-key-input" @wheel=${this.handleWheel}>
+          <div class="shoelace-label" id="combined-label">${this.msg(html`Key + <b>Salt</b>`, { desc: "Label of the field showing the key with the salt appended" })}</div>
+          <div class="salt-key-input" tabindex="0" role="region" aria-labelledby="combined-label" @wheel=${this.handleWheel}>
             ${!this.incoming && !this.salt
               ? html`<span class="placeholder">${this.msg("Key input + Salt")}</span>`
               : ""}

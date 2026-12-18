@@ -1,9 +1,15 @@
-import { html } from "lit";
+import { css, html } from "lit";
 import { NodeContent } from "./node-content";
 import { property } from "lit/decorators.js";
 import { widgetMsg } from "@webwriter/lit/localize";
 
 export class HashFunctionNodeUI extends NodeContent {
+  static styles = css`
+    sl-select::part(display-input) {
+      min-height: var(--target-size);
+    }
+  `;
+
   protected readonly msg = widgetMsg(this);
     @property() accessor value: string = "sha256";
 

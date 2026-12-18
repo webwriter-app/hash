@@ -62,7 +62,7 @@ describe("<webwriter-hash> scene", function () {
     before(async () => {
       widget = await create({ attrs: { allowdeleting: "" }, data: GRAPH });
       root = widget.shadowRoot!;
-      log = eventLog(widget, "ww-transactionstart", "ww-move", "ww-transactionend");
+      log = eventLog(widget, "ww-transaction", "ww-move");
       node = nodeOf(widget, "v1");
       box = node.getBoundingClientRect();
       scale = box.width / node.offsetWidth;
@@ -76,7 +76,7 @@ describe("<webwriter-hash> scene", function () {
       assert.isBelow(Math.abs(moved.y - (0 + 40 / scale)), 3);
     });
     it("makes the move one undo step", () => {
-      assert.equal(log.join(), "ww-transactionstart,ww-move,ww-transactionend");
+      assert.equal(log.join(), "ww-transaction,ww-move,abort");
     });
     it("draws the node at the new position and the wire follows", () => {
       assert.isBelow(Math.abs(node.getBoundingClientRect().left - (box.left + 60)), 3);
@@ -130,7 +130,7 @@ describe("<webwriter-hash> scene", function () {
         assert.equal([...widget.selection].sort().join(), "h1,k1");
       });
       it("removes the selected nodes with their connections on Delete", async () => {
-        log = eventLog(widget, "ww-transactionstart", "ww-transactionend");
+        log = eventLog(widget, "ww-transaction");
         key(nodeOf(widget, "k1"), "Delete");
         await until(() => nodes(widget).length === 1, "the selection is deleted");
         await quiet();
@@ -139,7 +139,7 @@ describe("<webwriter-hash> scene", function () {
         assert.equal(wires(widget).length, 0);
       });
       it("deletes as one undo step and empties the selection", () => {
-        assert.equal(log.join(), "ww-transactionstart,ww-transactionend");
+        assert.equal(log.join(), "ww-transaction,abort");
         assert.equal(widget.selection.size, 0);
       });
     });
@@ -182,7 +182,7 @@ describe("<webwriter-hash> scene", function () {
     beforeEach(async () => {
       clearMount();
       widget = await create({ data: { ...LOOSE, connections: [key1] } });
-      log = eventLog(widget, "ww-transactionstart", "ww-reconnect", "ww-disconnect", "ww-transactionend");
+      log = eventLog(widget, "ww-transaction", "ww-reconnect", "ww-disconnect");
     });
 
     it("lets every wire take its ends elsewhere", () => {
@@ -192,7 +192,7 @@ describe("<webwriter-hash> scene", function () {
       const grab = portOf(widget, "h1", "in-0");
       await sweep(grab, centre(grab), centre(portOf(widget, "s1", "salt-input")));
       assert.deepEqual(graphOf(widget).connections, [{ source: "k1", sourceOutput: "key-output", target: "s1", targetInput: "salt-input" }]);
-      assert.equal(log.join(), "ww-transactionstart,ww-reconnect,ww-transactionend");
+      assert.equal(log.join(), "ww-transaction,ww-reconnect,abort");
       assert.equal(wires(widget)[0].getAttribute("to"), "s1:salt-input");
     });
     it("moves the output end of a wire to another output", async () => {
@@ -204,7 +204,7 @@ describe("<webwriter-hash> scene", function () {
       const grab = portOf(widget, "h1", "in-0");
       await sweep(grab, centre(grab), by(grab, 0, 200));
       assert.lengthOf(graphOf(widget).connections, 0);
-      assert.equal(log.join(), "ww-transactionstart,ww-disconnect,ww-transactionend");
+      assert.equal(log.join(), "ww-transaction,ww-disconnect,abort");
       await until(() => wires(widget).length === 0, "the wire is gone");
     });
     it("removes the wire when its end is dropped where the rules forbid it", async () => {
@@ -282,7 +282,7 @@ describe("<webwriter-hash> scene", function () {
     let from: HTMLElement;
     before(async () => {
       widget = await create({ data: LOOSE });
-      log = eventLog(widget, "ww-transactionstart", "ww-connect", "ww-transactionend");
+      log = eventLog(widget, "ww-transaction", "ww-connect");
     });
 
     it("starts wires only at outputs and accepts them only at the fitting inputs", () => {
@@ -297,7 +297,7 @@ describe("<webwriter-hash> scene", function () {
       assert.deepEqual(graphOf(widget).connections, [{ source: "k1", sourceOutput: "key-output", target: "h1", targetInput: "in-0" }]);
     });
     it("makes the connection one undo step", () => {
-      assert.equal(log.join(), "ww-transactionstart,ww-connect,ww-transactionend");
+      assert.equal(log.join(), "ww-transaction,ww-connect,abort");
     });
     it("draws a wire and gives the hash function a free channel", () => {
       assert.equal(wires(widget).length, 1);
